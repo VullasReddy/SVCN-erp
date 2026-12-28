@@ -9,7 +9,7 @@ import { apiFetch, getToken } from '../api';
 const rupee = (v: any) => `₹${Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const open = (d: any) => Math.max(0, Number(d.pending || 0) - Number(d.checking || 0));
 
-export default function FeeNestFees() {
+export default function FeeNestFees({ onChange }: { onChange?: () => void } = {}) {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -31,6 +31,7 @@ export default function FeeNestFees() {
         if (open(x) > 0) pre[x.id] = String(open(x));
       });
       setPicked(pre);
+      onChange?.();
       if (d.can_pay && !d.can_pay.upi && d.can_pay.bank) setMethod('bank');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load fees');
@@ -158,7 +159,7 @@ export default function FeeNestFees() {
             </tbody>
           </table>
 
-          {!canUpi && !canBank ? (
+          {pendingNow <= 0 ? null : !canUpi && !canBank ? (
             <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">The college has not added its UPI or bank details yet. Please pay at the accounts office.</div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-slate-200">

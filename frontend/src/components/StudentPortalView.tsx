@@ -29,8 +29,16 @@ export const StudentPortalView: React.FC = () => {
     }
   };
 
+  // When FeeNest is connected, the fee due comes from FeeNest (the real ledger), not the ERP's own old field.
+  const [fnDue, setFnDue] = useState<number | null>(null);
+  const loadFnDue = () =>
+    apiFetch<any>('/api/feenest/my-fees')
+      .then((d) => setFnDue(d.connected ? (d.dues || []).reduce((a: number, x: any) => a + Math.max(0, Number(x.pending) - Number(x.checking || 0)), 0) : null))
+      .catch(() => setFnDue(null));
+
   useEffect(() => {
     loadPortal();
+    loadFnDue();
   }, []);
 
   const handleApplyJob = async (jobId: string) => {
@@ -91,7 +99,7 @@ export const StudentPortalView: React.FC = () => {
           </div>
           <div className="px-4 py-2 rounded-lg bg-white/10">
             <div className="text-[10px] text-slate-300 uppercase">Fee Due</div>
-            <div className="text-lg font-extrabold text-white">₹{Number(student.fee_due || 0).toLocaleString('en-IN')}</div>
+            <div className="text-lg font-extrabold text-white">₹{Number(fnDue ?? student.fee_due ?? 0).toLocaleString('en-IN')}</div>
           </div>
         </div>
       </div>
@@ -235,10 +243,12 @@ export const StudentPortalView: React.FC = () => {
           <div className="flex items-center justify-between mb-3">
             <div>
               <h3 className="text-sm font-bold text-[#111C35]">Fee Ledger &amp; Payment Receipts</h3>
-              <p className="text-xs text-slate-500">Status: <strong>{student.fee_status}</strong> • Pending Balance: <strong>₹{Number(student.fee_due || 0).toLocaleString('en-IN')}</strong></p>
+              {fnDue === null && (
+                <p className="text-xs text-slate-500">Status: <strong>{student.fee_status}</strong> • Pending Balance: <strong>₹{Number(student.fee_due || 0).toLocaleString('en-IN')}</strong></p>
+              )}
             </div>
           </div>
-          <FeeNestFees />
+          <FeeNestFees onChange={loadFnDue} />
           <h4 className="text-xs font-bold text-[#111C35] mt-4 mb-2">Earlier receipts in the ERP</h4>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-[11px]"><tr><th className="p-2">Receipt No</th><th className="p-2">Category</th><th className="p-2">Amount</th><th className="p-2">Date</th><th className="p-2">Mode</th><th className="p-2">Status</th></tr></thead>
