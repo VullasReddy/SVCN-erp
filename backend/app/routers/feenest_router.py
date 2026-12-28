@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app import feenest
 from app.auth import get_current_user, require_roles
-from app.config import settings
 from app.database import db
 
 router = APIRouter(prefix="/api/feenest", tags=["FeeNest"])
@@ -19,11 +18,12 @@ def _fail(code: int, data: Any):
 @router.get("/status")
 async def status(current_user: Dict[str, Any] = Depends(require_roles(OFFICE))) -> Dict[str, Any]:
     if not feenest.configured():
-        return {"connected": False, "message": "Add FEENEST_URL and FEENEST_API_KEY to backend/.env"}
+        return {"connected": False, "message": feenest.NOT_CONNECTED}
     code, data = await feenest.call("GET", "/api/v1/students/?page=1")
     ok = code == 200
-    return {"connected": ok, "url": settings.FEENEST_URL,
-            "office_url": f"{settings.FEENEST_URL}/c/{settings.FEENEST_COLLEGE}/login/",
+    cf = feenest.conf()
+    return {"connected": ok, "url": cf["url"],
+            "office_url": f"{cf['url']}/c/{cf['college']}/login/",
             "students_in_feenest": len(data.get("students", [])) if ok else None,
             "message": "Connected" if ok else (data.get("error") if isinstance(data, dict) else "Error")}
 
@@ -31,7 +31,7 @@ async def status(current_user: Dict[str, Any] = Depends(require_roles(OFFICE))) 
 @router.post("/sync")
 async def sync(current_user: Dict[str, Any] = Depends(require_roles(["Super Admin", "Accountant"]))) -> Dict[str, Any]:
     if not feenest.configured():
-        raise HTTPException(503, "FeeNest is not connected. Add FEENEST_URL and FEENEST_API_KEY to backend/.env")
+        raise HTTPException(503, feenest.NOT_CONNECTED)
     added = changed = 0
     failed = []
     for s in await db.collection("students").find_list():

@@ -1,17 +1,38 @@
 """Talks to FeeNest, the college's fee software, over its API (FEENEST_URL / FEENEST_API_KEY in .env).
 ERP students are copied to FeeNest; fees, dues and payments live in FeeNest. Money goes straight to the college."""
+import os
 import re
+from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 import httpx
 
 from app.config import settings
 
+NOT_CONNECTED = "FeeNest is not connected yet. In the feenest folder, double-click connect_svcn_erp.bat"
 SEM_YEAR = {"I": 1, "II": 1, "III": 2, "IV": 2, "V": 3, "VI": 3, "VII": 4, "VIII": 4}
 
 
+# If .env has no FeeNest lines, the key file made by FeeNest's connect_svcn_erp.bat is read instead.
+# Default place: the feenest folder next to this svcn-erp folder (Documents\feenest\svcn_api_key.txt).
+KEY_FILE = Path(os.getenv("FEENEST_KEY_FILE", "") or Path(__file__).resolve().parents[3] / "feenest" / "svcn_api_key.txt")
+
+
+def conf() -> Dict[str, str]:
+    c = {"url": settings.FEENEST_URL, "key": settings.FEENEST_API_KEY, "college": settings.FEENEST_COLLEGE or "svcn"}
+    if not c["key"] and KEY_FILE.is_file():
+        vals = {}
+        for line in KEY_FILE.read_text(encoding="utf-8", errors="ignore").splitlines():
+            k, _, v = line.partition("=")
+            vals[k.strip()] = v.strip()
+        c = {"url": vals.get("FEENEST_URL", "").rstrip("/"), "key": vals.get("FEENEST_API_KEY", ""),
+             "college": vals.get("FEENEST_COLLEGE", "svcn")}
+    return c
+
+
 def configured() -> bool:
-    return bool(settings.FEENEST_URL and settings.FEENEST_API_KEY)
+    c = conf()
+    return bool(c["url"] and c["key"])
 
 
 def _phone(v: Any) -> str:
@@ -36,18 +57,19 @@ def to_feenest(s: Dict[str, Any]) -> Dict[str, Any]:
 
 
 async def call(method: str, path: str, body: Optional[dict] = None) -> Tuple[int, Any]:
-    if not configured():
-        return 503, {"error": "FeeNest is not connected. Add FEENEST_URL and FEENEST_API_KEY to backend/.env"}
+    cf = conf()
+    if not (cf["url"] and cf["key"]):
+        return 503, {"error": NOT_CONNECTED}
     try:
         async with httpx.AsyncClient(timeout=15) as c:
-            r = await c.request(method, settings.FEENEST_URL + path, json=body,
-                                headers={"Authorization": f"Bearer {settings.FEENEST_API_KEY}"})
+            r = await c.request(method, cf["url"] + path, json=body,
+                                headers={"Authorization": f"Bearer {cf['key']}"})
         try:
             return r.status_code, r.json()
         except ValueError:
             return r.status_code, {"error": f"FeeNest answered {r.status_code}"}
     except httpx.HTTPError as e:
-        return 502, {"error": f"Cannot reach FeeNest at {settings.FEENEST_URL}: {type(e).__name__}"}
+        return 502, {"error": f"Cannot reach FeeNest at {cf['url']}. Is FeeNest running? ({type(e).__name__})"}
 
 
 async def push_student(s: Dict[str, Any]) -> Tuple[int, Any]:
