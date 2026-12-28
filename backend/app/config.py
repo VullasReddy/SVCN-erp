@@ -20,5 +20,10 @@ class Settings:
         if o.strip()
     ]
 
+    # FeeNest (fee software). The college's own UPI / bank gets the money; FeeNest only records it.
+    FEENEST_URL: str = os.getenv("FEENEST_URL", "").strip().rstrip("/")
+    FEENEST_API_KEY: str = os.getenv("FEENEST_API_KEY", "").strip()
+    FEENEST_COLLEGE: str = os.getenv("FEENEST_COLLEGE", "svcn").strip()
+
 
 settings = Settings()

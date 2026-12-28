@@ -61,6 +61,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const { college, kpis, dept_stats, fee_breakdown, recent_notices, upcoming_events } = data;
 
+  const inr = (v: number) => {
+    const n = Number(v || 0);
+    if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+    if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
+    return `₹${n.toLocaleString('en-IN')}`;
+  };
+  const collected = kpis.fee_collected_inr ?? kpis.fee_collected_cr * 1e7;
+  const target = kpis.fee_target_inr ?? kpis.fee_target_cr * 1e7;
+
   const statusColor = (status: string) => {
     if (status === 'Active') return 'text-emerald-600';
     if (status === 'Opened') return 'text-amber-600';
@@ -89,15 +98,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <Users className="w-5 h-5 text-[#A82424]" />
           </div>
           <div className="min-w-0">
-            <div className="text-[11.5px] font-medium text-slate-500">Total Students</div>
+            <div className="text-[11.5px] font-medium text-slate-500">Total Students{kpis.scope_label ? ` • ${kpis.scope_label}` : ''}</div>
             <div className="flex items-baseline gap-2 mt-0.5">
               <span className="text-xl font-extrabold text-[#111C35]">
                 {kpis.total_students.toLocaleString('en-IN')}
               </span>
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-600">
-                <TrendingUp className="w-3 h-3" />
-                {kpis.student_growth}
-              </span>
+              {kpis.student_growth ? (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-600">
+                  <TrendingUp className="w-3 h-3" />
+                  {kpis.student_growth}
+                </span>
+              ) : null}
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5">
               {kpis.ug_students.toLocaleString('en-IN')} UG • {kpis.pg_students.toLocaleString('en-IN')} PG
@@ -136,10 +147,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="text-[11.5px] font-medium text-slate-500">Fee Collection</div>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-xl font-extrabold text-[#111C35]">
-                ₹{kpis.fee_collected_cr.toFixed(2)} Cr
+                {inr(collected)}
               </span>
               <span className="text-[11px] text-slate-400">
-                / ₹{kpis.fee_target_cr.toFixed(2)} Cr
+                / {inr(target)}
               </span>
             </div>
             <div className="flex items-center gap-2 mt-1">
@@ -170,7 +181,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {kpis.placement_offers} Offers
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              Highest: {kpis.highest_lpa} LPA • {kpis.placement_pct}% Placed
+              Highest: {kpis.highest_lpa} LPA{kpis.placement_pct != null ? ` • ${kpis.placement_pct}% Placed` : ` • ${kpis.placement_drives ?? 0} Drives`}
             </div>
           </div>
         </div>
@@ -248,7 +259,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-[15px] font-extrabold text-[#111C35]">
-                  ₹{kpis.fee_collected_cr.toFixed(2)} Cr
+                  {inr(collected)}
                 </span>
               </div>
             </div>

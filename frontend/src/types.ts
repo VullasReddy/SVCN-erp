@@ -84,7 +84,12 @@ export interface DashboardOverview {
     fee_pct: number;
     placement_offers: number;
     highest_lpa: number;
-    placement_pct: number;
+    placement_pct: number | null;
+    scope_label?: string;
+    fee_collected_inr?: number;
+    fee_target_inr?: number;
+    fee_due_inr?: number;
+    placement_drives?: number;
   };
   dept_stats: Array<{
     department: string;

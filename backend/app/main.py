@@ -9,6 +9,7 @@ from app.routers.auth_router import router as auth_router
 from app.routers.dashboard_router import router as dashboard_router
 from app.routers.role_dashboards_router import router as role_dashboards_router
 from app.routers.super_admin_router import router as super_admin_router
+from app.routers.feenest_router import router as feenest_router
 from app.routers.erp_routers import (
     attendance_router,
     courses_router,
@@ -62,6 +63,7 @@ app.include_router(hostel_router)
 app.include_router(system_router)
 app.include_router(role_dashboards_router)
 app.include_router(super_admin_router)
+app.include_router(feenest_router)
 
 
 @app.get("/api/health")

@@ -4,6 +4,7 @@ import {
   Printer, CheckCircle2, CreditCard, RefreshCw, X,
 } from 'lucide-react';
 import { apiFetch } from '../api';
+import FeeNestFees from './FeeNestFees';
 
 export const StudentPortalView: React.FC = () => {
   const [data, setData] = useState<any>(null);
@@ -12,8 +13,6 @@ export const StudentPortalView: React.FC = () => {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
-  const [showPayModal, setShowPayModal] = useState(false);
-  const [payForm, setPayForm] = useState({ amount: 12500, category: 'Tuition', mode: 'UPI' });
 
   const [showRevModal, setShowRevModal] = useState(false);
   const [revForm, setRevForm] = useState({ subject_code: '', subject_name: '', reason: '' });
@@ -23,9 +22,6 @@ export const StudentPortalView: React.FC = () => {
     try {
       const res = await apiFetch<any>('/api/student-portal/me');
       setData(res);
-      if (res.student?.fee_due > 0) {
-        setPayForm((p) => ({ ...p, amount: res.student.fee_due }));
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load student portal');
     } finally {
@@ -36,23 +32,6 @@ export const StudentPortalView: React.FC = () => {
   useEffect(() => {
     loadPortal();
   }, []);
-
-  const handlePayFee = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setMsg('');
-    try {
-      const receipt = await apiFetch<any>('/api/student-portal/pay-fee', {
-        method: 'POST',
-        body: JSON.stringify(payForm),
-      });
-      setShowPayModal(false);
-      setMsg(`Payment successful! Receipt No: ${receipt.receipt_no}`);
-      await loadPortal();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment failed');
-    }
-  };
 
   const handleApplyJob = async (jobId: string) => {
     setError('');
@@ -258,10 +237,9 @@ export const StudentPortalView: React.FC = () => {
               <h3 className="text-sm font-bold text-[#111C35]">Fee Ledger &amp; Payment Receipts</h3>
               <p className="text-xs text-slate-500">Status: <strong>{student.fee_status}</strong> • Pending Balance: <strong>₹{Number(student.fee_due || 0).toLocaleString('en-IN')}</strong></p>
             </div>
-            <button onClick={() => setShowPayModal(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#A82424] text-white text-xs font-semibold cursor-pointer">
-              <CreditCard className="w-4 h-4" /> Pay Fee Online
-            </button>
           </div>
+          <FeeNestFees />
+          <h4 className="text-xs font-bold text-[#111C35] mt-4 mb-2">Earlier receipts in the ERP</h4>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-[11px]"><tr><th className="p-2">Receipt No</th><th className="p-2">Category</th><th className="p-2">Amount</th><th className="p-2">Date</th><th className="p-2">Mode</th><th className="p-2">Status</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
@@ -322,27 +300,6 @@ export const StudentPortalView: React.FC = () => {
                 </div>
               );
             })}
-          </div>
-        </div>
-      )}
-
-      {/* Online Fee Payment Modal */}
-      {showPayModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
-            <div className="bg-[#111C35] text-white px-5 py-4 flex items-center justify-between">
-              <h3 className="text-sm font-bold">Online Fee Payment</h3>
-              <button onClick={() => setShowPayModal(false)} className="cursor-pointer"><X className="w-5 h-5" /></button>
-            </div>
-            <form onSubmit={handlePayFee} className="p-5 space-y-3 text-xs">
-              <div><label className="font-semibold">Category</label><select value={payForm.category} onChange={(e) => setPayForm({ ...payForm, category: e.target.value })} className="w-full mt-1 px-3 py-2 border rounded-lg bg-white"><option>Tuition</option><option>Hostel</option><option>Transport</option><option>Exams</option></select></div>
-              <div><label className="font-semibold">Amount (₹)</label><input type="number" min={100} required value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: parseFloat(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 border rounded-lg" /></div>
-              <div><label className="font-semibold">Payment Mode</label><select value={payForm.mode} onChange={(e) => setPayForm({ ...payForm, mode: e.target.value })} className="w-full mt-1 px-3 py-2 border rounded-lg bg-white"><option>UPI</option><option>NetBanking</option><option>Debit/Credit Card</option></select></div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowPayModal(false)} className="px-4 py-2 border rounded-lg font-semibold cursor-pointer">Cancel</button>
-                <button type="submit" className="px-4 py-2 bg-[#A82424] text-white rounded-lg font-semibold cursor-pointer">Pay Now</button>
-              </div>
-            </form>
           </div>
         </div>
       )}

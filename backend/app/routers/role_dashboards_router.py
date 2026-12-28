@@ -745,29 +745,9 @@ async def student_pay_fee(
     payload: PayFeePayload,
     current_user: Dict[str, Any] = Depends(require_roles(["Student"])),
 ) -> Dict[str, Any]:
-    sid = current_user.get("student_id")
-    stu = await db.collection("students").find_one({"student_id": sid})
-    if not stu:
-        raise HTTPException(status_code=404, detail="Student record not found")
-
-    receipt_no = f"SVCN-ONL-{datetime.now().strftime('%m%d%H%M%S')}"
-    today = datetime.now().strftime("%Y-%m-%d")
-    fee_doc = await db.collection("fees").insert_one({
-        "receipt_no": receipt_no,
-        "student_id": sid,
-        "student_name": stu["name"],
-        "department": stu["department"],
-        "category": payload.category,
-        "amount": payload.amount,
-        "paid_amount": payload.amount,
-        "due_date": today,
-        "payment_date": today,
-        "mode": payload.mode,
-        "status": "Paid",
-    })
-    new_due = max(0.0, float(stu.get("fee_due", 0)) - float(payload.amount))
-    await db.collection("students").update_one(
-        {"_id": stu["_id"]},
-        {"fee_due": new_due, "fee_status": "Paid" if new_due == 0 else "Partial"},
+    # A student could mark their own fee "Paid" here without any money arriving.
+    # Payments now happen in FeeNest (UPI / bank transfer straight to the college); see /api/feenest/my-fees.
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail="Online fee payment is done through FeeNest. Use the Pay fees button in Fees & Receipts.",
     )
-    return fee_doc

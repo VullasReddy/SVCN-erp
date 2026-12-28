@@ -18,6 +18,8 @@ import { ApplicantPortalView } from './components/ApplicantPortalView';
 import { HrPayrollView } from './components/HrPayrollView';
 import { UserRoleManagementView } from './components/UserRoleManagementView';
 import { AuditLogsView } from './components/AuditLogsView';
+import FeeNestOfficePanel from './components/FeeNestOfficePanel';
+import FeeNestFees from './components/FeeNestFees';
 
 const ROLE_DEFAULT_MODULE: Partial<Record<RoleName, ModuleKey>> = {
   Librarian: 'library',
@@ -211,6 +213,13 @@ export function App() {
           {activeModule === 'user_management' && <UserRoleManagementView />}
 
           {activeModule === 'audit_logs' && <AuditLogsView />}
+
+          {activeModule === 'fees' && ['Super Admin', 'Principal', 'Accountant'].includes(user.role) && (
+            <FeeNestOfficePanel canSync={['Super Admin', 'Accountant'].includes(user.role)} />
+          )}
+          {activeModule === 'fees' && ['Student', 'Parent'].includes(user.role) && (
+            <div className="mb-4 bg-white rounded-xl border border-slate-200 p-4"><FeeNestFees /></div>
+          )}
 
           {!SPECIAL_MODULES.includes(activeModule) && (
             <CrudModuleView

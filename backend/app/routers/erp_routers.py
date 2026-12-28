@@ -1,3 +1,4 @@
+from app import feenest
 import csv
 import io
 from datetime import datetime
@@ -94,7 +95,9 @@ async def create_student(
     doc["attendance_history"] = []
     doc["fee_history"] = []
     doc["exam_results"] = []
-    return await db.collection("students").insert_one(doc)
+    saved = await db.collection("students").insert_one(doc)
+    await feenest.push_quietly(saved)
+    return saved
 
 
 @students_router.put("/{item_id}")
@@ -106,7 +109,10 @@ async def update_student(
     ok = await db.collection("students").update_one({"_id": item_id}, payload.model_dump())
     if not ok:
         raise HTTPException(status_code=404, detail="Student not found")
-    return await db.collection("students").find_one({"_id": item_id})  # type: ignore
+    saved = await db.collection("students").find_one({"_id": item_id})
+    if saved:
+        await feenest.push_quietly(saved)
+    return saved  # type: ignore
 
 
 @students_router.delete("/{item_id}")
