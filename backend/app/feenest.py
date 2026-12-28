@@ -72,6 +72,18 @@ async def call(method: str, path: str, body: Optional[dict] = None) -> Tuple[int
         return 502, {"error": f"Cannot reach FeeNest at {cf['url']}. Is FeeNest running? ({type(e).__name__})"}
 
 
+async def get_raw(path: str) -> Tuple[int, bytes, str]:
+    cf = conf()
+    if not (cf["url"] and cf["key"]):
+        return 503, b"", ""
+    try:
+        async with httpx.AsyncClient(timeout=20) as c:
+            r = await c.get(cf["url"] + path, headers={"Authorization": f"Bearer {cf['key']}"})
+        return r.status_code, r.content, r.headers.get("content-type", "")
+    except httpx.HTTPError:
+        return 502, b"", ""
+
+
 async def push_student(s: Dict[str, Any]) -> Tuple[int, Any]:
     return await call("POST", "/api/v1/students/", to_feenest(s))
 
